@@ -6,7 +6,10 @@ var API="https://script.google.com/macros/s/AKfycbwEroBi0p3vnCZdr8kDeWd25GtsPRE0
 function show(html){document.open();document.write(html);document.close();}
 function good(t){return typeof t==="string"&&t.indexOf("<!DOCTYPE html>")===0&&t.indexOf("NOVA Yard Eye")>0&&t.length>20000;}
 function fetchLatest(){return fetch(API+"?api=index&_="+Date.now(),{cache:"no-store"}).then(function(r){return r.text();}).then(function(t){if(!good(t))throw new Error("bad");try{localStorage.setItem("ye_html",t);}catch(e){}return t;});}
-(function(){var cached=null;try{cached=localStorage.getItem("ye_html");}catch(e){}
-if(good(cached)){fetchLatest().catch(function(){});show(cached);return;}
+function start(){var cached=null;try{cached=localStorage.getItem("ye_html");}catch(e){}
+if(good(cached)){var dn=0,at=0,go=function(t){if(dn)return;dn=1;show(t);},old=function(){go(cached);};try{at=+localStorage.getItem("ye_html_at")||0;}catch(e){}
+var p=fetchLatest();if(navigator.onLine===false||Math.abs(Date.now()-at)<60000){p.catch(function(){});old();return;}setTimeout(old,4000);p.then(go,old);return;}
 fetchLatest().then(show).catch(function(e){document.getElementById("ld").innerHTML="เปิดแอปไม่ได้ — ตรวจอินเทอร์เน็ตแล้วลองใหม่<br><br><button id='rt'>ลองใหม่</button>";document.getElementById("rt").onclick=function(){location.reload();};});
-})();</script></body></html>
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){setTimeout(start,0);});}else{setTimeout(start,0);}
+</script></body></html>
