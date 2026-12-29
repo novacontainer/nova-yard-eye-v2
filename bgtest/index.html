@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#2F6B4F">
+<title>ทดลองส่งเบื้องหลัง</title><style>
+:root{--g:#2F6B4F;--ink:#1F2B25;--mut:#66756D;--line:#D8E5DC}
+*{box-sizing:border-box}body{margin:0;background:#EEF6F0;color:var(--ink);font:16px/1.5 system-ui,"Noto Sans Thai",sans-serif}
+header{background:var(--g);color:#fff;padding:14px 16px}h1{font-size:19px;margin:0}header p{margin:2px 0 0;font-size:14px;opacity:.9}
+main{max-width:560px;margin:auto;padding:14px}section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 8px}button{font:inherit;width:100%;min-height:52px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;margin:0 0 8px;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+button b{font-weight:600}button span{color:var(--mut);font-size:14px;white-space:nowrap}button.sm{min-height:44px;justify-content:center;margin:0}
+#go{background:var(--g);color:#fff}#go h2{font-size:20px}#go ol{margin:6px 0 0;padding-left:22px;font-size:17px}
+.r{border-top:1px solid var(--line);padding:10px 0}.r:first-child{border:0;padding-top:0}.t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.ok{color:#1C7A45}.no{color:#B3382C}.wait{color:#93660B}.r small{color:var(--mut);display:block;font-size:13px;overflow-wrap:anywhere}.row{display:flex;gap:8px}
+[hidden]{display:none!important}</style></head><body>
+<header><h1>ทดลองส่งเบื้องหลัง</h1><p>ข้อมูลปลอมทั้งหมด ไม่แตะรูปหรือตู้จริง</p></header><main>
+<section id="go" hidden><h2 id="goT"></h2><ol id="goL"></ol></section>
+<section id="pick"><h2>เลือกท่าทดสอบ (ทำทีละท่า)</h2><div id="btns"></div></section>
+<section><h2>ผล</h2><div id="res">ยังไม่มีผล</div></section>
+<section><h2>เครื่องนี้</h2><small id="dev"></small></section>
+<section><div class="row"><button class="sm" id="alt">ทางสำรอง: ปิด</button><button class="sm" id="del">ลบตัวทดลอง</button></div></section>
+</main><script src="common.js"></script><script>
+var SC = {
+  home: ['กดปุ่มโฮม', 'รอ 4 นาที', ['กดปุ่มโฮม', 'อย่าเปิดหน้านี้ 4 นาที', 'กลับมาเปิดหน้านี้ดูผล']],
+  lock: ['ล็อกจอ', 'รอ 10 นาที', ['กดปุ่มล็อกจอ', 'วางเครื่องไว้ 10 นาที', 'ปลดล็อกแล้วดูผล']],
+  net: ['ตัดสัญญาณแล้วต่อใหม่', 'รอ 8 นาที', ['เปิดโหมดเครื่องบิน แล้วกดปุ่มโฮม', 'รอ 2 นาที แล้วปิดโหมดเครื่องบิน', 'รออีก 6 นาที แล้วเปิดหน้านี้ดูผล']],
+  kill: ['ปัดแอปทิ้ง', 'รอ 4 นาที', ['เปิดหน้ารวมแอป แล้วปัด Chrome ทิ้ง', 'รอ 4 นาที', 'เปิดลิงก์นี้ใหม่ดูผล']],
+  save: ['ประหยัดแบต + ล็อกจอ', 'รอ 10 นาที', ['เปิดโหมดประหยัดแบต แล้วล็อกจอ', 'วางเครื่องไว้ 10 นาที', 'ปลดล็อกแล้วดูผล']]
+};
+var $ = function (i) { return document.getElementById(i); }, cur = null, reg = null, alt = false;
+function hm(t) { return new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+Object.keys(SC).forEach(function (k) { var b = document.createElement('button'); b.innerHTML = '<b>' + SC[k][0] + '</b><span>' + SC[k][1] + '</span>'; b.onclick = function () { start(k); }; $('btns').appendChild(b); });
+async function start(k) {
+  if (!reg) return alert('ตัวส่งยังไม่พร้อม รอสักครู่แล้วกดใหม่');
+  var id = String(Date.now()), run = { id: id, sc: k, mech: alt ? 'bf' : 'sync', at: Date.now(), hid: 0, back: 0 };
+  await dbPut('runs', run); for (var i = 0; i < N; i++) await dbPut('items', { k: id + '_' + i, id: id, i: i, at: 0 });
+  cur = run;
+  if (alt) {
+    try { var rq = []; for (var j = 0; j < N; j++) rq.push(new Request(API + '?i=' + j, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body(PAD_KB * 3) })); await reg.backgroundFetch.fetch('bf_' + id, rq, { title: 'ทดลองส่งเบื้องหลัง' }); await log(id, 'bf-reg', 'รับงาน'); }
+    catch (e) { await log(id, 'bf-reg-fail', String(e && e.message || e).slice(0, 120)); }
+  }
+  $('goT').textContent = 'เริ่มแล้ว · ' + SC[k][0]; $('goL').innerHTML = SC[k][2].map(function (x) { return '<li>' + x + '</li>'; }).join(''); $('go').hidden = false; $('pick').hidden = true; scrollTo(0, 0); show();
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') {
+    if (!cur || cur.hid) return; cur.hid = Date.now(); var r = cur;
+    if (r.mech === 'sync') reg.sync.register('bg_' + r.id).then(function () { return log(r.id, 'reg', 'รับงาน'); }, function (e) { return log(r.id, 'reg-fail', String(e && e.message || e).slice(0, 120)); });
+    dbPut('runs', r);
+  } else back();
+});
+async function back() {   // กลับมาเปิดหน้า = หยุดนับผลเบื้องหลังของรอบที่ค้าง
+  var a = await dbAll('runs'), now = Date.now();
+  for (var i = 0; i < a.length; i++) if (a[i].hid && !a[i].back) { a[i].back = now; await dbPut('runs', a[i]); if (cur && cur.id === a[i].id) cur = null; }
+  $('go').hidden = !cur; $('pick').hidden = !!cur; show();
+}
+async function show() {
+  var runs = (await dbAll('runs')).reverse(), items = await dbAll('items'), logs = await dbAll('log'), h = '';
+  runs.forEach(function (r) {
+    var its = items.filter(function (x) { return x.id === r.id; }), bg = its.filter(function (x) { return x.at && r.hid && (!r.back || x.at <= r.back); }), all = its.filter(function (x) { return x.at; }).length, L = logs.filter(function (x) { return x.id === r.id; });
+    var ok = r.back && bg.length === N, last = bg.reduce(function (m, x) { return Math.max(m, x.at); }, 0);
+    h += '<div class="r"><div class="t"><span>' + SC[r.sc][0] + (r.mech === 'bf' ? ' (สำรอง)' : '') + '</span><span class="' + (!r.back ? 'wait' : ok ? 'ok' : 'no') + '">' + (!r.back ? 'กำลังทดสอบ' : (ok ? '✓ ผ่าน ' : '✕ ไม่ครบ ') + bg.length + '/' + N) + '</span></div><small>เริ่ม ' + hm(r.at) + (r.hid ? ' · ออก ' + hm(r.hid) : '') + (last ? ' · ใบสุดท้าย ' + hm(last) : '') + (r.back ? ' · กลับ ' + hm(r.back) : '') + (r.back && all > bg.length ? ' · รวมหลังกลับ ' + all + '/' + N : '') + '</small><small>' + L.map(function (x) { return hm(x.at) + ' ' + x.e + (x.m ? ' (' + x.m.replace(/[<>&]/g, '') + ')' : ''); }).join(' → ') + '</small></div>';
+  });
+  $('res').innerHTML = h || 'ยังไม่มีผล';
+}
+$('alt').onclick = function () { if (!('BackgroundFetchManager' in window)) return alert('Chrome เครื่องนี้ไม่มีทางสำรอง'); alt = !alt; this.textContent = 'ทางสำรอง: ' + (alt ? 'เปิด' : 'ปิด'); };
+$('del').onclick = async function () { var a = await navigator.serviceWorker.getRegistrations(); for (var i = 0; i < a.length; i++) if (/\/bgtest\/$/.test(a[i].scope)) await a[i].unregister(); indexedDB.deleteDatabase('ye_bgtest'); reg = null; $('pick').hidden = true; $('res').textContent = 'ลบแล้ว ปิดหน้านี้ได้เลย'; };
+(async function () {
+  var m = ''; try { m = (await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion'])); m = m.model + ' · Android ' + m.platformVersion; } catch (e) { }
+  $('dev').textContent = [m.replace(/^ · /, ''), (navigator.userAgent.match(/Chrome\/[\d.]+/) || ['ไม่ใช่ Chrome'])[0], 'ทางหลัก ' + ('SyncManager' in window ? 'มี' : 'ไม่มี'), 'ทางสำรอง ' + ('BackgroundFetchManager' in window ? 'มี' : 'ไม่มี')].filter(Boolean).join(' · ');
+  await back();
+  if (!('serviceWorker' in navigator) || !('SyncManager' in window)) { $('pick').innerHTML = '<h2>เครื่องนี้ทดสอบไม่ได้</h2>ต้องเปิดด้วย Chrome บน Android'; return; }
+  await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); reg = await navigator.serviceWorker.ready;
+  setInterval(function () { if (document.visibilityState === 'visible') show(); }, 3000);
+})();
+</script></body></html>
